@@ -165,6 +165,8 @@ jobs:
                    '     if(resolves && resolveCanRender && a.loadAction!=MTLLoadActionLoad && a.storeAction==MTLStoreActionMultisampleResolve) {'),
                   ('if(!base || class_getInstanceSize(base)!=536){NBLOG(@"native-metal: unexpected _MTLDevice ABI");return nil;}',
                    'if(!base){NBLOG(@"native-metal: no _MTLDevice");return nil;}'),
+                  ('if(!strcmp(name,"supportsExtendedXR10Formats") && (!strstr(getprogname(),"Poster") || !strcmp(getprogname(),"PosterBoard")))value=0;',
+                   'if(!strcmp(name,"supportsExtendedXR10Formats"))value=(strstr(getprogname(),"Poster") && strcmp(getprogname(),"PosterBoard"))?1:0;'),
                   ('if(!cls || class_getInstanceSize(cls)!=16 || !self.eventPort) {',
                    'if(!cls || !self.eventPort) {'),
                   ('@implementation NBFunction\n- (NSArray *)stageInputAttributes {',
