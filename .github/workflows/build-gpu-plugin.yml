@@ -295,6 +295,25 @@ jobs:
                    ' }\n'
                    ' promoteXr10Texture(out);\n'
                    ' return true;'),
+                  (' if(!renderDescriptor(d,p,error)) {\n'
+                   '  static std::atomic<int> told{0};\n'
+                   '  if(told.fetch_add(1)<64)NBLOG(@"native-metal: render pipeline descriptor refused (vertex %@, fragment %@): %@",d.vertexFunction.name,\n'
+                   '                               d.fragmentFunction.name,error?(*error).localizedDescription:@"?");\n'
+                   '  delete p;return nil;\n'
+                   ' }',
+                   ' if(!renderDescriptor(d,p,error)) {\n'
+                   '  NSString *why=[NSString stringWithFormat:@"render desc v=%@ f=%@: %@",d.vertexFunction.name,d.fragmentFunction.name,error?(*error).localizedDescription:@"?"];\n'
+                   '  noteProblem(why);\n'
+                   '  static std::atomic<int> told{0};\n'
+                   '  if(told.fetch_add(1)<64)NBLOG(@"native-metal: %@",why);\n'
+                   '  delete p;return nil;\n'
+                   ' }'),
+                  ('  if(told.fetch_add(1)<64)NBLOG(@"native-metal: render pipeline refused: %@",why);else noteProblem([@"render pipeline: " stringByAppendingString:why]);',
+                   '  noteProblem([@"render pipeline: " stringByAppendingString:why]);\n'
+                   '  if(told.fetch_add(1)<64)NBLOG(@"native-metal: render pipeline refused: %@",why);'),
+                  ('  if(told.fetch_add(1)<64)NBLOG(@"native-metal: tile pipeline refused: %@",why);else noteProblem([@"tile pipeline: " stringByAppendingString:why]);',
+                   '  noteProblem([@"tile pipeline: " stringByAppendingString:why]);\n'
+                   '  if(told.fetch_add(1)<64)NBLOG(@"native-metal: tile pipeline refused: %@",why);'),
                   (' std::lock_guard<std::mutex> lock(gProblemLock);gSurfaceLastRefusal=r;',
                    ' {std::lock_guard<std::mutex> lock(gProblemLock);gSurfaceLastRefusal=r;}\n'
                    ' noteProblem([NSString stringWithFormat:@"surface refused s=%u sf=%x pf=%u %lux%lu",step,r.format,r.pixelFormat,(unsigned long)r.width,(unsigned long)r.height]);'),
