@@ -297,7 +297,7 @@ jobs:
                    ' return true;'),
                   (' std::lock_guard<std::mutex> lock(gProblemLock);gSurfaceLastRefusal=r;',
                    ' {std::lock_guard<std::mutex> lock(gProblemLock);gSurfaceLastRefusal=r;}\n'
-                   ' noteProblem([NSString stringWithFormat:@"surface refused s=%u sf=%x pf=%u %lux%lu",step,r.surfaceFormat,r.pixelFormat,(unsigned long)r.width,(unsigned long)r.height]);'),
+                   ' noteProblem([NSString stringWithFormat:@"surface refused s=%u sf=%x pf=%u %lux%lu",step,r.format,r.pixelFormat,(unsigned long)r.width,(unsigned long)r.height]);'),
               ],
               'drivers/AdrenoMetal/NativeAdrenoMetalPlugin.mm': [
                   ('    if (!self || !port) return nil;',
