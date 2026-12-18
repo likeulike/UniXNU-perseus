@@ -288,6 +288,16 @@ jobs:
                    ' const uint64_t row=nmb_device_linear_bytes_per_row(gDevice,pf,d.width);'),
                   ('   if(native_bridge_metal_problem_hook)native_bridge_metal_problem_hook(gFirstProblem);',
                    '   if(native_bridge_metal_problem_hook)native_bridge_metal_problem_hook(what.UTF8String?:gFirstProblem);'),
+                  ('  out->format=pvrtcCarrier(out->format);out->usage|=MTLTextureUsageShaderRead;\n'
+                   ' }\n'
+                   ' return true;',
+                   '  out->format=pvrtcCarrier(out->format);out->usage|=MTLTextureUsageShaderRead;\n'
+                   ' }\n'
+                   ' promoteXr10Texture(out);\n'
+                   ' return true;'),
+                  (' std::lock_guard<std::mutex> lock(gProblemLock);gSurfaceLastRefusal=r;',
+                   ' {std::lock_guard<std::mutex> lock(gProblemLock);gSurfaceLastRefusal=r;}\n'
+                   ' noteProblem([NSString stringWithFormat:@"surface refused s=%u sf=%x pf=%u %lux%lu",step,r.surfaceFormat,r.pixelFormat,(unsigned long)r.width,(unsigned long)r.height]);'),
               ],
               'drivers/AdrenoMetal/NativeAdrenoMetalPlugin.mm': [
                   ('    if (!self || !port) return nil;',
@@ -324,6 +334,7 @@ jobs:
                   ('        static const unsigned order[] = {6, 5, 4, 0, 1, 2, 3};',
                    '        gClientPort = port;\n'
                    '        native_bridge_metal_problem_hook = [](const char *problem) {clientFailure(gClientPort, "problem", problem);};\n'
+                   '        NSSetUncaughtExceptionHandler([](NSException *ex) { NSString *m = [NSString stringWithFormat:@"exc %@: %@", ex.name, ex.reason]; clientFailure(gClientPort, "problem", m.UTF8String ?: "exc"); });\n'
                    '        static const unsigned order[] = {6, 5, 4, 0, 1, 2, 3};'),
               ],
               'drivers/AdrenoMetal/shaders/scanout_convert.ll': [
