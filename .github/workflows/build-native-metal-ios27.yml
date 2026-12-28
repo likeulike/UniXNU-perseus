@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       nativemetal_ref:
-        description: "likeulike/NativeMetal branch or commit SHA"
+        description: "UniXNU/NativeMetal commit SHA"
         required: false
-        default: "port/perseus-a630-ios27"
+        default: "19d7e705ad716b3659908a7bc2eb7536de0b65e0"
       unixnu_ref:
         description: "UniXNU/UniXNU commit SHA"
         required: false
@@ -17,6 +17,11 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     steps:
+      - name: Check out UniXNU-perseus (patch carrier)
+        uses: actions/checkout@v4
+        with:
+          path: perseus
+
       - name: Check out UniXNU mainline (with Adreno740 & GopFramebuffer ABI headers)
         uses: actions/checkout@v4
         with:
@@ -29,12 +34,18 @@ jobs:
         run: |
           git submodule update --init --depth 1 drivers/Adreno740 drivers/GopFramebuffer
 
-      - name: Check out likeulike/NativeMetal (mainline + PR #139/#146/#92/#143 + A630 Gen6)
+      - name: Check out UniXNU/NativeMetal mainline & apply PR #139/#146/#92/#143 + A630 Gen6 patch
         uses: actions/checkout@v4
         with:
-          repository: likeulike/NativeMetal
-          ref: ${{ inputs.nativemetal_ref || 'port/perseus-a630-ios27' }}
+          repository: UniXNU/NativeMetal
+          ref: ${{ inputs.nativemetal_ref || '19d7e705ad716b3659908a7bc2eb7536de0b65e0' }}
           path: NativeMetal
+
+      - name: Apply perseus-a630-ios27.patch cleanly
+        working-directory: NativeMetal
+        run: |
+          git apply --stat ../perseus/patches/native-metal/perseus-a630-ios27.patch
+          git apply ../perseus/patches/native-metal/perseus-a630-ios27.patch
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -50,15 +61,6 @@ jobs:
           rustc --version
           /opt/homebrew/opt/llvm/bin/llvm-objcopy --version
           xcrun --sdk iphoneos --show-sdk-path
-
-      - name: Check NativeMetal build environment
-        working-directory: UniXNU
-        env:
-          NATIVE_METAL_DIR: ${{ github.workspace }}/NativeMetal
-          UNIXNU_NATIVEMETAL_DIR: ${{ github.workspace }}/NativeMetal
-          UNIXNU_PAGE_SIZE: "4096"
-        run: |
-          python3 -u scripts/build-native-metal-plugin.py --target ios27 --source "$NATIVE_METAL_DIR" --check-env || true
 
       - name: Build NativeAdrenoMetal.bundle (NativeAdrenoMetalV2, zero Turnip / zero m2v)
         working-directory: UniXNU
