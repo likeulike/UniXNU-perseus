@@ -80,11 +80,27 @@ jobs:
 
       - name: Package owner-module.tc & gpu-addon-ios27.bin
         working-directory: UniXNU
+        env:
+          ADRENO_PLUGIN_DIR: ${{ github.workspace }}/UniXNU/out-gpu-ios27
         run: |
           python3 -u scripts/make-gpu-addon.py \
-            --publish --no-daemon \
-            out-gpu-ios27 \
+            --publish --no-daemon --allow-no-shader-cache \
             out-gpu-ios27/gpu-addon-ios27.bin
+          python3 - << 'PY'
+          import json, struct, uuid
+          from pathlib import Path
+          out = Path("out-gpu-ios27")
+          receipt = json.loads((out / "bundle-receipt.json").read_text())
+          cdhash_hex = receipt["cdhash"]
+          cdhash = bytes.fromhex(cdhash_hex)
+          assert len(cdhash) == 20
+          # iOS 27 TrustCache v2 module: version=2, 16-byte UUID, count=1, 24-byte entry (20B cdhash + hash_type=2 + flags=0 + category=0 + reserved=0)
+          mod = struct.pack("<I16sI", 2, uuid.uuid5(uuid.NAMESPACE_DNS, f"unixnu.perseus.{cdhash_hex}").bytes, 1)
+          mod += cdhash + struct.pack("<BBBB", 2, 0, 0, 0)
+          (out / "owner-module.tc").write_bytes(mod)
+          (out / "trust.json").write_text(json.dumps({"version": 2, "cdhash": cdhash_hex, "entry_bytes": 24}, indent=2) + "\n")
+          print(f"WROTE owner-module.tc ({len(mod)} B, v2, cdhash={cdhash_hex})")
+          PY
           ls -lh out-gpu-ios27/ out-gpu-ios27/NativeAdrenoMetal.bundle/
 
       - name: Upload perseus iOS 27 NativeMetal artifact
