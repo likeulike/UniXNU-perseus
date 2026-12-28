@@ -54,6 +54,12 @@ jobs:
 
       - name: Install host build tools & Rust 1.98.0 (rust-src for arm64e-apple-ios)
         run: |
+          ls -d /Applications/Xcode*.app || true
+          X26=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$X26" ]; then
+            echo "Selecting $X26"
+            sudo xcode-select -s "$X26/Contents/Developer"
+          fi
           brew install llvm meson ninja pkg-config bison flex glslang
           python3 -m pip install --upgrade pip mako pyyaml
           rustup toolchain install 1.98.0 --component rust-src
