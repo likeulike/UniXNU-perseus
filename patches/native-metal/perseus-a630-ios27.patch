@@ -1420,7 +1420,25 @@ diff --git a/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm b/objc/NativeAdreno
 index 7e0f3c5..12a9ab0 100644
 --- a/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm
 +++ b/objc/NativeAdrenoMetalV2/NativeAdrenoMetalV2.mm
-@@ -148,6 +148,7 @@ static inline kern_return_t nm_v2_mach_vm_region_recurse(vm_map_read_t target_ta
+@@ -9,6 +9,17 @@
+ #endif
+ #import <Foundation/Foundation.h>
+ #import <Metal/Metal.h>
++#if !defined(__IPHONE_26_0)
++typedef NS_ENUM(NSInteger, MTLBufferSparseTier) {
++    MTLBufferSparseTierNone = 0,
++};
++typedef NS_ENUM(NSInteger, MTLTextureSparseTier) {
++    MTLTextureSparseTierNone = 0,
++};
++#define NMV2_FUNCTION_REFLECTION_SUPER NSObject
++#else
++#define NMV2_FUNCTION_REFLECTION_SUPER MTLFunctionReflection
++#endif
+ #if __has_include(<IOSurface/IOSurface.h>)
+ #import <IOSurface/IOSurface.h>
+ #else
+@@ -148,6 +159,7 @@ static inline kern_return_t nm_v2_mach_vm_region_recurse(vm_map_read_t target_ta
  #include <sys/sysctl.h>
  #include <time.h>
  #include <unistd.h>
@@ -1485,7 +1503,16 @@ index 7e0f3c5..12a9ab0 100644
      return nm_v2_fast_bo_pool_enabled() ? 1024u : kNMV2OwnedPoolMaxPending;
  }
  static inline BOOL nm_v2_fast_spec_lut_enabled(void) {
-@@ -20506,7 +20546,7 @@ static inline uint16_t nm_v2_heap_color_layout_for_desc(MTLTextureDescriptor *de
+@@ -12935,7 +12986,7 @@
+ - (NSData *)pluginReturnData { return _pluginReturnData; }
+ @end
+ 
+-@interface NMV2FunctionReflection : MTLFunctionReflection {
++@interface NMV2FunctionReflection : NMV2_FUNCTION_REFLECTION_SUPER {
+ @public
+     NSArray<NMV2Argument *> *_bindings;
+ }
+@@ -20506,7 +20557,7 @@ static inline uint16_t nm_v2_heap_color_layout_for_desc(MTLTextureDescriptor *de
          return (e && e[0] != '\0' && e[0] != '0') ? YES : NO;
      }();
      const BOOL allowHeapCsOnlyUbwc = nm_v2_heap_cs_only_ubwc_allowed(chipId);

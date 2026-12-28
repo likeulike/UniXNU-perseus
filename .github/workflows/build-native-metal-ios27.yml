@@ -14,7 +14,7 @@ on:
 
 jobs:
   build-native-metal-ios27:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - name: Check out UniXNU-perseus (patch carrier)
@@ -65,7 +65,9 @@ jobs:
           rustup toolchain install 1.98.0 --component rust-src
           rustup default 1.98.0
           rustc --version
-          /opt/homebrew/opt/llvm/bin/llvm-objcopy --version
+          LLVM_BIN="$(brew --prefix llvm)/bin"
+          echo "$LLVM_BIN" >> "$GITHUB_PATH"
+          "$LLVM_BIN/llvm-objcopy" --version
           xcrun --sdk iphoneos --show-sdk-path
 
       - name: Build NativeAdrenoMetal.bundle (NativeAdrenoMetalV2, zero Turnip / zero m2v)
