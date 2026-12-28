@@ -1,0 +1,98 @@
+name: Build NativeMetal (NativeAdrenoMetalV2) for perseus iOS 27
+
+on:
+  workflow_dispatch:
+    inputs:
+      nativemetal_ref:
+        description: "likeulike/NativeMetal branch or commit SHA"
+        required: false
+        default: "port/perseus-a630-ios27"
+      unixnu_ref:
+        description: "UniXNU/UniXNU commit SHA"
+        required: false
+        default: "44ed3bf2e66a11b208f62467c441e825343f7126"
+
+jobs:
+  build-native-metal-ios27:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out UniXNU mainline (with Adreno740 & GopFramebuffer ABI headers)
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: ${{ inputs.unixnu_ref || '44ed3bf2e66a11b208f62467c441e825343f7126' }}
+          path: UniXNU
+
+      - name: Initialize Adreno740 & GopFramebuffer submodules
+        working-directory: UniXNU
+        run: |
+          git submodule update --init --depth 1 drivers/Adreno740 drivers/GopFramebuffer
+
+      - name: Check out likeulike/NativeMetal (mainline + PR #139/#146/#92/#143 + A630 Gen6)
+        uses: actions/checkout@v4
+        with:
+          repository: likeulike/NativeMetal
+          ref: ${{ inputs.nativemetal_ref || 'port/perseus-a630-ios27' }}
+          path: NativeMetal
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install host build tools & Rust nightly (rust-src for arm64e-apple-ios)
+        run: |
+          brew install llvm meson ninja pkg-config bison flex glslang
+          python3 -m pip install --upgrade pip mako pyyaml
+          rustup toolchain install nightly --component rust-src
+          rustup default nightly
+          rustc --version
+          /opt/homebrew/opt/llvm/bin/llvm-objcopy --version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Check NativeMetal build environment
+        working-directory: UniXNU
+        env:
+          NATIVE_METAL_DIR: ${{ github.workspace }}/NativeMetal
+          UNIXNU_NATIVEMETAL_DIR: ${{ github.workspace }}/NativeMetal
+          UNIXNU_PAGE_SIZE: "4096"
+        run: |
+          python3 -u scripts/build-native-metal-plugin.py --target ios27 --source "$NATIVE_METAL_DIR" --check-env || true
+
+      - name: Build NativeAdrenoMetal.bundle (NativeAdrenoMetalV2, zero Turnip / zero m2v)
+        working-directory: UniXNU
+        env:
+          NATIVE_METAL_DIR: ${{ github.workspace }}/NativeMetal
+          UNIXNU_NATIVEMETAL_DIR: ${{ github.workspace }}/NativeMetal
+          UNIXNU_PAGE_SIZE: "4096"
+        run: |
+          mkdir -p out-gpu-ios27
+          python3 -u scripts/build-native-metal-plugin.py \
+            --target ios27 \
+            --source "$NATIVE_METAL_DIR" \
+            --out "$(pwd)/out-gpu-ios27/NativeAdrenoMetal.bundle" \
+            --pagesize 4096 \
+            --no-seed-cache
+          cat out-gpu-ios27/bundle-receipt.json
+
+      - name: Package owner-module.tc & gpu-addon-ios27.bin
+        working-directory: UniXNU
+        run: |
+          python3 -u scripts/make-gpu-addon.py \
+            --publish --no-daemon \
+            out-gpu-ios27 \
+            out-gpu-ios27/gpu-addon-ios27.bin
+          ls -lh out-gpu-ios27/ out-gpu-ios27/NativeAdrenoMetal.bundle/
+
+      - name: Upload perseus iOS 27 NativeMetal artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: perseus-nativemetal-ios27
+          path: |
+            UniXNU/out-gpu-ios27/NativeAdrenoMetal.bundle/**
+            UniXNU/out-gpu-ios27/bundle-receipt.json
+            UniXNU/out-gpu-ios27/owner-module.tc
+            UniXNU/out-gpu-ios27/trust.json
+            UniXNU/out-gpu-ios27/gpu-addon-ios27.bin
+          retention-days: 7
