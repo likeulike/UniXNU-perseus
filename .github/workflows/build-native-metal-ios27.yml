@@ -10,7 +10,7 @@ on:
       unixnu_ref:
         description: "UniXNU/UniXNU commit SHA"
         required: false
-        default: "44ed3bf2e66a11b208f62467c441e825343f7126"
+        default: "44ed3bf26dbbb74b9711cd4b975dabee67ca78bf"
 
 jobs:
   build-native-metal-ios27:
@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: UniXNU/UniXNU
-          ref: ${{ inputs.unixnu_ref || '44ed3bf2e66a11b208f62467c441e825343f7126' }}
+          ref: ${{ inputs.unixnu_ref || '44ed3bf26dbbb74b9711cd4b975dabee67ca78bf' }}
           path: UniXNU
 
       - name: Initialize Adreno740 & GopFramebuffer submodules
